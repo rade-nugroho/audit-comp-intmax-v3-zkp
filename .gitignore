@@ -139,3 +139,6 @@ node/node_modules
 # Vendored crates are tested standalone from inside their directory; never commit their build output.
 vendor/*/target/
 vendor/*/Cargo.lock
+
+# Stakpak session files
+.stakpak/session*

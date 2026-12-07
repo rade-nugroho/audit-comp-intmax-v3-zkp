@@ -1,0 +1,30 @@
+#!/bin/bash
+# Shared forge entry point for the audit workers. Run as: bash .agents/bin/forge-pinned <forge args>
+#
+# 1. Picks the competition-pinned Foundry 1.5.1 if the side-by-side copy exists, without touching the
+#    user's active Foundry version. Falls back to the active version with a warning.
+# 2. Serialises forge runs across workers, because they share contracts/out and contracts/cache and a
+#    via-IR build of these contracts is too heavy to run several at once on a 16 GB machine.
+
+PIN="$HOME/.foundry/versions/foundry-rs/v1.5.1/forge"
+if [ -x "$PIN" ]; then
+  FORGE="$PIN"
+else
+  FORGE="$HOME/.foundry/bin/forge"
+  echo "[forge-pinned] WARNING: Foundry 1.5.1 not found at $PIN; using $("$FORGE" --version | head -1). Results need confirming on 1.5.1." >&2
+fi
+
+LOCK=/tmp/intmax-forge.lock
+while ! mkdir "$LOCK" 2>/dev/null; do
+  holder=$(cat "$LOCK/pid" 2>/dev/null)
+  # Take over a lock whose holder died without cleaning up.
+  if [ -n "$holder" ] && ! kill -0 "$holder" 2>/dev/null; then
+    rm -rf "$LOCK"
+    continue
+  fi
+  sleep 5
+done
+echo $$ > "$LOCK/pid"
+trap 'rm -rf "$LOCK"' EXIT
+
+"$FORGE" "$@"
