@@ -91,7 +91,7 @@ nullifier)`.
 
 `_accrueWithdrawal` (`:1663-1671`):
 
-```
+```solidity
 if (usedWithdrawalNullifiers[nullifier]) revert NullifierAlreadyUsed();
 uint256 total = totalWithdrawn[tokenIndex] + amount;
 if (total > finalizedChannelFundAmount[tokenIndex] + lateIncomingFundAmount[tokenIndex])
@@ -150,7 +150,7 @@ On L1, `CloseFundingMaterializer.sol:482-525`:
 
 `creditLateIncoming` (`ChannelSettlementManager.sol:1656-1661`) raises the cap and creates the payout:
 
-```
+```solidity
 lateIncomingFundAmount[tokenIndex] += amount;
 _accrueWithdrawal(tokenIndex, amount, recipient, claimKey);
 ```
@@ -173,7 +173,7 @@ _accrueWithdrawal(tokenIndex, amount, recipient, claimKey);
 
 For one imported-but-unallocated incoming of `A` on a channel whose real backing is `F`:
 
-```
+```text
 post-close claim : totalWithdrawn = A         (<= F)
 late claim       : lateIncomingFundAmount += A ; totalWithdrawn = 2A  (<= F + A)
 rollup debits    : F (materializeSignedHead) + A (creditChannelExit)  = F + A
