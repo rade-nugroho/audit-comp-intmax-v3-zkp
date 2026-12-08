@@ -1242,11 +1242,8 @@ mod tests {
             );
             late_circuit.data.verify(proof.clone()).unwrap();
 
-            // PoC (double-claim candidate): the SAME witness also proves the version-2
-            // post-close statement. Both L1 lanes therefore accept the same (close, tx, amount):
-            // `submitPostCloseClaim` consumes `usedSharedNativeNullifiers` (limb 30..38) while
-            // `claimLateIncoming` consumes `lateReceiveNullifierUsed` (the receive nullifier,
-            // limb 42..50) — neither lane consults the other's set.
+            // PoC: the SAME witness proves the version-2 post-close statement too, so both L1
+            // lanes accept the same (close, tx, amount) while keying on different nullifiers.
             let v2 = PostCloseClaimCircuit::<F, C, D>::new();
             let v2_proof = v2.prove(&binding_witness).unwrap();
             v2.data.verify(v2_proof.clone()).unwrap();
@@ -1254,8 +1251,6 @@ mod tests {
             let three = <F as plonky2::field::types::Field>::from_canonical_u64(3);
             assert_eq!(v2_proof.public_inputs[57], two, "v2 statement version");
             assert_eq!(binding_proof.public_inputs[57], three, "v3 statement version");
-            // Same economic object in both lanes: close id, channel, incoming tx hash,
-            // receiver key, recipient, shared-native nullifier, amount and token.
             for offset in [0usize, 1, 2, 3, 4, 5, 6, 7, 8, 9, 17, 25, 30, 38, 39, 56] {
                 assert_eq!(
                     v2_proof.public_inputs[offset], binding_proof.public_inputs[offset],
