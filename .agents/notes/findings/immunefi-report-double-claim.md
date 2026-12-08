@@ -1,7 +1,7 @@
 # [Critical] One imported-but-unallocated incoming is paid twice across the post-close and late-incoming lanes
 
 | Field | Value |
-|---|---|
+| --- | --- |
 | Severity | Critical — direct theft of user funds (other channels' escrowed balance) |
 | Assets | `contracts/src` — `ChannelSettlementManager`, `CloseFundingMaterializer`, `ChannelSettlementVerifier`; `src/circuits` — `post_close_claim_circuit`, `late_incoming_circuit`, `state_update_verifier` |
 | Commit | `8a126b9584c7ec010b18515eb5615dba8fa643f4`; submodule `47cd45fddb4e9d25989b28e4241029f4f9d22f32` |
@@ -16,7 +16,7 @@ An inter-channel (C2C) transfer of amount `A` that has been **imported into a ch
 allocated to a balance slot** before the channel closes is payable through two independent L1 lanes:
 
 | | post-close lane | late-incoming lane |
-|---|---|---|
+| --- | --- | --- |
 | Entry point | `ChannelSettlementManager.submitPostCloseClaim` | `CloseFundingMaterializer.claimLateIncoming` |
 | Statement | `PostCloseClaimCircuit::new()` (statement version 2) | `LateIncomingCircuit` = `ReceiveTransfer` + embedded `PostCloseClaimCircuit::new_late_binding()` (statement version 3) |
 | Replay guard | `usedSharedNativeNullifiers[keccak(IMCK, closeIntentDigest, incomingTxHash, receiverPkG)]` | `lateReceiveNullifierUsed[channelId][receiveNullifier]` |
@@ -158,7 +158,7 @@ _accrueWithdrawal(tokenIndex, amount, recipient, claimKey);
 ### 3.3 Why every existing defence fails
 
 | Defence | Why it does not apply |
-|---|---|
+| --- | --- |
 | Nullifier single-use | The two lanes key on different values and neither consults the other's mapping. `usedWithdrawalNullifiers` is written twice with different keys, so the cross-check at `ChannelSettlementManager.sol:1642` (`usedWithdrawalNullifiers[n]`) can never see the other lane's entry. |
 | Withdrawal cap | `2A <= F + A` holds whenever `A <= F`, and `A` is part of `F` by construction. The late lane *raises* the cap by the same `A` it pays. |
 | `receivedChannelFunds` ceiling | `_pullChannelFunds` pulls exactly `cap - received`, so the extra `A` is pulled from the rollup's pooled escrow. The per-channel ceiling is satisfied; the global `totalEscrowed` / `escrowedByToken[t]` is over-debited. |
