@@ -142,3 +142,6 @@ vendor/*/Cargo.lock
 
 # Stakpak session files
 .stakpak/session*
+
+# Playwright MCP artifacts
+.playwright-mcp/
