@@ -1241,6 +1241,34 @@ mod tests {
                 statement.next_balance_commitment
             );
             late_circuit.data.verify(proof.clone()).unwrap();
+
+            // PoC (double-claim candidate): the SAME witness also proves the version-2
+            // post-close statement. Both L1 lanes therefore accept the same (close, tx, amount):
+            // `submitPostCloseClaim` consumes `usedSharedNativeNullifiers` (limb 30..38) while
+            // `claimLateIncoming` consumes `lateReceiveNullifierUsed` (the receive nullifier,
+            // limb 42..50) — neither lane consults the other's set.
+            let v2 = PostCloseClaimCircuit::<F, C, D>::new();
+            let v2_proof = v2.prove(&binding_witness).unwrap();
+            v2.data.verify(v2_proof.clone()).unwrap();
+            let two = <F as plonky2::field::types::Field>::from_canonical_u64(2);
+            let three = <F as plonky2::field::types::Field>::from_canonical_u64(3);
+            assert_eq!(v2_proof.public_inputs[57], two, "v2 statement version");
+            assert_eq!(binding_proof.public_inputs[57], three, "v3 statement version");
+            // Same economic object in both lanes: close id, channel, incoming tx hash,
+            // receiver key, recipient, shared-native nullifier, amount and token.
+            for offset in [0usize, 1, 2, 3, 4, 5, 6, 7, 8, 9, 17, 25, 30, 38, 39, 56] {
+                assert_eq!(
+                    v2_proof.public_inputs[offset], binding_proof.public_inputs[offset],
+                    "lane statements must agree on limb {offset}"
+                );
+            }
+            // The two lanes key their L1 replay guards on DIFFERENT values.
+            let shared_native = &v2_proof.public_inputs[30..38];
+            let receive_nullifier = &proof.public_inputs[42..50];
+            assert_ne!(
+                shared_native, receive_nullifier,
+                "the two lanes must not share a nullifier"
+            );
             // Every economic/state field is authenticated by the outer proof, not just amount.
             for offset in [0, 1, 9, 17, 25, 33, 41, 42, 50, 55, 56, 57, 58] {
                 let mut forged = proof.clone();
