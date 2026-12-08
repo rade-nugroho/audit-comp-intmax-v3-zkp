@@ -19,7 +19,7 @@ may close: their IMUI leaves remain in signed H1").
 ## Two lanes that pay the same object
 
 | | post-close | late-incoming |
-|---|---|---|
+| --- | --- | --- |
 | entry point | `ChannelSettlementManager.submitPostCloseClaim` | `CloseFundingMaterializer.claimLateIncoming` |
 | circuit | `post_close_claim_circuit` (statement version 2, requires accumulator inclusion) | `LateIncomingCircuit` = `ReceiveTransfer` + embedded version-3 `PostCloseClaim` binding (`q[57]==3`, `q[58..66]==transfer.aux_data`, `q[38..40]==amount`) |
 | anchor | `finalizedSettledTxAccumulatorRoot` (immutable after close) | extended public state at `pi[41]`, `lateBalanceAnchorBlock <= pi[41] <= latestFinalizedBlockNumber` |
